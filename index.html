@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A TO Z SOLUTION CARE</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#6b7686;--bd:#dde2ea;--pr:#1f6feb;--prt:#fff;--dg:#d1344a;--ok:#1a8f4c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mu:#9aa5b5;--bd:#2c3441;--pr:#4c8dff;--prt:#fff;--dg:#ff6b7f;--ok:#4cc98a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mu:#9aa5b5;--bd:#2c3441;--pr:#4c8dff;--prt:#fff;--dg:#ff6b7f;--ok:#4cc98a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px 6px;max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;font-size:20px}h1 small{display:block;font-size:12px;color:var(--mu);font-weight:400}
+nav{display:flex;gap:6px;max-width:900px;margin:8px auto;padding:0 12px;overflow-x:auto}
+nav button{flex:1;min-width:max-content;padding:10px 12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--pr);color:var(--prt);border-color:var(--pr)}
+main{max-width:900px;margin:auto;padding:6px 12px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
+input{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{padding:6px;border-bottom:1px solid var(--bd);text-align:left;font-size:14px}th{color:var(--mu);font-size:12px}
+td input{padding:6px}td.n input{width:70px}
+.btn{padding:10px 16px;border:0;border-radius:9px;background:var(--pr);color:var(--prt);font:inherit;cursor:pointer;margin:4px 6px 0 0}
+.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}.btn.d{background:none;color:var(--dg);padding:4px 8px;margin:0}
+.mu{color:var(--mu);font-size:13px}.msg{color:var(--ok);margin-top:8px;font-size:14px}
+details{border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;background:var(--card)}
+summary{padding:11px 12px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.in{padding:0 12px 10px}.day{font-weight:600;margin:10px 0 4px;color:var(--pr)}
+.ent{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:14px}
+.ent b{font-weight:600}.add{display:flex;gap:8px}.add input{flex:1}
+</style>
+</head>
+<body>
+<header><h1>A TO Z SOLUTION CARE<small>Daily saman update tool</small></h1><button class="btn g" id="iebtn" style="margin:0;white-space:nowrap">Import / Export</button></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+var DEF=["Camera","PVC Box","POE 8CH","POE 8CH SFT","Rack","Hard Disk","NVR","Cat 6 Cable","CCTV Cable","Fiber Cable","SFT Module","Fiber Box","Patchcord"];
+var S={products:DEF.slice(),entries:[]},tab=0,draft={},msg="";
+try{var r=localStorage.getItem("atoz_v1");if(r){var p=JSON.parse(r);if(p&&p.products&&p.entries)S=p}}catch(e){}
+S.status=S.status||{};var FH=null,WB=null,WSN="",WFN="",lastF=2,FL={2:{},3:{},4:{}};
+function save(){try{localStorage.setItem("atoz_v1",JSON.stringify(S))}catch(e){}}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fd(d){var a=d.split("-");return a.length==3?a[2]+"-"+a[1]+"-"+a[0]:d}
+var TABS=["Import / Export","Product In & Out","Date Wise","Party Name","Staff Name","Pending List"];
+function nav(){var n=document.getElementById("nav");var g=tab>=2&&tab<=4;n.innerHTML=[[1,"Product In & Out",tab==1],[g?tab:lastF,"Filter",g],[5,"Pending List",tab==5]].map(function(x){return'<button class="'+(x[2]?"on":"")+'" data-t="'+x[0]+'">'+esc(x[1])+"</button>"}).join("");var ib=document.getElementById("iebtn");ib.className="btn"+(tab==0?"":" g");ib.onclick=function(){tab=0;msg="";editId=null;render()};
+n.onclick=function(e){var t=e.target.getAttribute("data-t");if(t!==null){tab=+t;msg="";editId=null;render()}}}
+function render(){nav();var m=document.getElementById("main");var body=[vIE,vIO,vDW,function(){return grp("party","Party")},function(){return grp("staff","Staff")},vPD][tab]();if(tab>=2&&tab<=4){lastF=tab;m.innerHTML=snav()+(editId!==null&&tab==2?"":fbar())+'<div id="lst">'+body+"</div>"}else m.innerHTML=body;
+if(tab==1)bindIO();if(tab==0)bindIE();if(tab==2)bindDW();if(tab==3||tab==4)bindG();if(tab==5)bindPD()}
+/* ---- Import / Export ---- */
+function vIE(){return'<div class="card"><b>Export</b><p class="mu">Saara data ek Excel sheet mein: Date, Party Name, Staff Name, Out Product, In Product, Use Product on Site.</p><button class="btn" id="ex">Excel Export</button>'+
+'</div><div class="card"><b>Import</b><p class="mu">Apni Excel file yahan load karo. Uske baad Export dabane par wahi file (wahi naam, wahi sheet) naye data ke saath update hokar save hogi. Wahi data dobara import karne par double nahi hota.</p>'+(window.showOpenFilePicker?'<button class="btn" id="pk">Excel file chuno (seedha save ke liye)</button> <span class="mu">Chrome / Edge mein</span><br><br>':'')+'<input type="file" id="im" accept=".xlsx,.xls"><div class="msg" id="ms">'+esc(msg)+"</div></div>"}
+function bindIE(){
+document.getElementById("ex").onclick=async function(){
+ if(!window.XLSX){alert("Excel library load nahi hui. Internet check karo.");return}
+ var rows=[["Date","Party Name","Staff Name","Out Product","In Product","Use Product on Site"]];
+ S.entries.slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(e){e.items.forEach(function(i){
+  rows.push([fd(e.date),e.party,e.staff,i.out?i.name+": "+i.out:"",i.inn?i.name+": "+i.inn:"",i.use?i.name+": "+i.use:""])})});
+ var ws=XLSX.utils.aoa_to_sheet(rows),wb=WB||XLSX.utils.book_new();ws["!cols"]=[{wch:12},{wch:22},{wch:18},{wch:22},{wch:22},{wch:24}];
+ if(WB){wb.Sheets[WSN]=ws}else XLSX.utils.book_append_sheet(wb,ws,"Data");
+ var pc=pcount(),pr=[["Party Name","Status"]].concat(Object.keys(pc).sort(function(a,b){var x=pst(a)=="ok",y=pst(b)=="ok";return x==y?(a<b?-1:1):x?1:-1}).map(function(n){return[n,pst(n)=="ok"?"OK":"Pending"]})),pw=XLSX.utils.aoa_to_sheet(pr);pw["!cols"]=[{wch:30},{wch:14}];
+ if(wb.Sheets["Pending List"])wb.Sheets["Pending List"]=pw;else XLSX.utils.book_append_sheet(wb,pw,"Pending List");
+ var buf=XLSX.write(wb,{type:"array",bookType:"xlsx"}),blob=new Blob([buf],{type:"application/octet-stream"});
+ var fn=WFN||("AtoZ_Solution_Care_"+today()+".xlsx");
+ try{if(FH&&FH.createWritable){var w=await FH.createWritable();await w.write(blob);await w.close();setMsg("Export ho gaya: seedha '"+WFN+"' file mein save ho gayi.");return}
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setMsg("Export ho gaya. Downloads mein '"+fn+"' dekho.")
+ }catch(e){setMsg("Export cancel ya fail hua.")}};
+function handleFile(f){
+ if(!f||!window.XLSX)return;var rd=new FileReader();
+ rd.onload=function(){try{var wb=XLSX.read(rd.result,{type:"array"}),dn=wb.SheetNames.indexOf("Data")>=0?"Data":wb.SheetNames[0],js=XLSX.utils.sheet_to_json(wb.Sheets[dn],{header:1,raw:false}),map={},cnt=0,seen={};WB=wb;WSN=dn;WFN=f.name.replace(/\.xls$/i,".xlsx");
+  S.entries.forEach(function(e){e.items.forEach(function(i){seen[[e.date,e.party,e.staff,i.name,i.out,i.inn,i.use].join("|")]=1})});
+  function pq(s){s=String(s||"").trim();if(!s)return null;var k=s.lastIndexOf(":");if(k<0)return{n:s,q:1};return{n:s.slice(0,k).trim(),q:+s.slice(k+1)||1}}
+  js.slice(1).forEach(function(r){if(!r||!r[1])return;var d=String(r[0]||"").split("-"),dt=d.length==3?d[2]+"-"+d[1]+"-"+d[0]:today(),key=dt+"|"+r[1]+"|"+r[2];
+   var e=map[key]||(map[key]={id:Date.now()+Math.random(),date:dt,party:String(r[1]),staff:String(r[2]||""),items:[]});
+   var it={name:"",out:0,inn:0,use:0,desc:""};[[3,"out"],[4,"inn"],[5,"use"]].forEach(function(c){var x=pq(r[c[0]]);if(x){it.name=x.n;it[c[1]]=x.q}});
+   if(it.name&&!seen[[dt,String(r[1]),String(r[2]||""),it.name,it.out,it.inn,it.use].join("|")]){e.items.push(it);if(S.products.indexOf(it.name)<0)S.products.push(it.name);cnt++}});
+  Object.keys(map).forEach(function(k){if(map[k].items.length)S.entries.push(map[k])});var pw=wb.Sheets["Pending List"];if(pw)XLSX.utils.sheet_to_json(pw,{header:1,raw:false}).slice(1).forEach(function(r){if(r&&r[0])S.status[String(r[0]).trim()]=String(r[1]||"").trim().toLowerCase()=="ok"?"ok":"pending"});save();setMsg(cnt+" nayi rows import ho gayi. Ab Export dabaoge to isi file ('"+WFN+"') ke naam se save hogi.")}catch(e){setMsg("File padh nahi paye.")}};
+ rd.readAsArrayBuffer(f)}
+document.getElementById("im").onchange=function(ev){FH=null;handleFile(ev.target.files[0])};
+var pk=document.getElementById("pk");
+if(pk)pk.onclick=async function(){try{var h=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});FH=h[0];handleFile(await FH.getFile())}catch(e){}}}
+function setMsg(t){msg=t;var m=document.getElementById("ms");if(m)m.textContent=t}
+/* ---- Product In & Out ---- */
+function vIO(){var d=draft;if(!d.date)d.date=today();d.items=d.items||{};
+ var dlP=uniq("party"),dlS=uniq("staff");
+ return'<div class="card"><div class="row"><div><label>Date</label><input type="date" id="dt" value="'+d.date+'"></div>'+
+ '<div><label>Party Name</label><input id="pn" list="lp" value="'+esc(d.party||"")+'" placeholder="Party ka naam"></div>'+
+ '<div><label>Staff Name</label><input id="sn" list="ls" value="'+esc(d.staff||"")+'" placeholder="Staff ka naam"></div></div>'+
+ '<datalist id="lp">'+dlP+'</datalist><datalist id="ls">'+dlS+"</datalist></div>"+
+ '<div class="card tw"><table><tr><th>Product</th><th>Out</th><th>In</th><th>Use on Site</th><th>Description</th></tr>'+
+ S.products.map(function(p,i){var v=d.items[p]||{};return"<tr><td>"+esc(p)+'</td><td class="n"><input type="number" min="0" data-p="'+i+'" data-f="out" value="'+(v.out||"")+'"></td><td class="n"><input type="number" min="0" data-p="'+i+'" data-f="inn" value="'+(v.inn||"")+'"></td><td class="n"><input type="number" min="0" data-p="'+i+'" data-f="use" value="'+(v.use||"")+'"></td><td><input data-p="'+i+'" data-f="desc" value="'+esc(v.desc||"")+'"></td></tr>'}).join("")+
+ '</table></div><div class="card"><label>Naya product add karo</label><div class="add"><input id="np" placeholder="Product ka naam"><button class="btn g" id="npb">Add</button></div></div>'+
+ '<button class="btn" id="sv">Entry Save Karo</button><div class="msg" id="ms">'+esc(msg)+"</div>"+
+ '<div class="card" style="margin-top:12px"><b>Aaj ki entries ('+fd(today())+')</b>'+list(S.entries.filter(function(e){return e.date==today()}),true)+"</div>"}
+function uniq(k){var s={};S.entries.forEach(function(e){if(e[k])s[e[k]]=1});return Object.keys(s).map(function(x){return'<option value="'+esc(x)+'">'}).join("")}
+function bindIO(){var m=document.getElementById("main");
+ m.oninput=function(e){var t=e.target;if(t.id=="dt")draft.date=t.value;else if(t.id=="pn")draft.party=t.value;else if(t.id=="sn")draft.staff=t.value;
+  else if(t.dataset&&t.dataset.p!==undefined){var p=S.products[+t.dataset.p],v=draft.items[p]||(draft.items[p]={});v[t.dataset.f]=t.dataset.f=="desc"?t.value:(+t.value||0)}};
+ document.getElementById("npb").onclick=function(){var v=document.getElementById("np").value.trim();if(v&&S.products.indexOf(v)<0){S.products.push(v);save();render()}};
+ document.getElementById("sv").onclick=function(){
+  var party=(draft.party||"").trim(),staff=(draft.staff||"").trim();if(!party||!staff){msg="Party Name aur Staff Name zaroor likho.";render();return}
+  var items=[];S.products.forEach(function(p){var v=draft.items[p];if(v&&(v.out||v.inn||v.use))items.push({name:p,out:v.out||0,inn:v.inn||0,use:v.use||0,desc:v.desc||""})});
+  if(!items.length){msg="Kam se kam ek product ki quantity likho.";render();return}
+  S.entries.push({id:Date.now(),date:draft.date,party:party,staff:staff,items:items});save();draft={};msg="Entry save ho gayi.";render()};
+ m.onclick=delH}
+function delH(e){var id=e.target.getAttribute("data-del");if(id&&confirm("Ye entry delete karein?")){S.entries=S.entries.filter(function(x){return String(x.id)!==id});save();render()}}
+function ent(e,sh){return'<div class="ent"><b>'+(sh?"":"")+esc(e.party)+"</b> / "+esc(e.staff)+" <span class='mu'>("+fd(e.date)+')</span> <button class="btn d" data-del="'+e.id+'">Delete</button><br>'+
+ e.items.map(function(i){var a=[];if(i.out)a.push("Out "+i.out);if(i.inn)a.push("In "+i.inn);if(i.use)a.push("Use "+i.use);return esc(i.name)+": "+a.join(", ")+(i.desc?" <span class='mu'>("+esc(i.desc)+")</span>":"")}).join("<br>")+"</div>"}
+function list(a,sh){return a.length?a.map(function(e){return ent(e,sh)}).join(""):'<p class="mu">Abhi koi entry nahi.</p>'}
+/* ---- Party / Staff ---- */
+function grp(k,lbl){var g={};fe().forEach(function(e){(g[e[k]]=g[e[k]]||[]).push(e)});var names=Object.keys(g).sort();
+ if(!names.length)return'<div class="card mu">Abhi koi '+lbl+" entry nahi. Pehle Product In & Out mein entry karo.</div>";
+ return names.map(function(n){var days={};g[n].forEach(function(e){(days[e.date]=days[e.date]||[]).push(e)});
+  return"<details><summary><span>"+esc(n)+'</span><span class="mu">'+g[n].length+' entry</span></summary><div class="in">'+
+  Object.keys(days).sort().reverse().map(function(d){return'<div class="day">'+fd(d)+"</div>"+days[d].map(function(e){return ent(e)}).join("")}).join("")+"</div></details>"}).join("")}
+function bindG(){document.getElementById("main").onclick=delH}
+/* ---- Date Wise ---- */
+var editId=null,ed=null;
+function vDW(){if(editId!==null)return vED();var days={};fe().forEach(function(e){(days[e.date]=days[e.date]||[]).push(e)});var ds=Object.keys(days).sort().reverse();
+ if(!ds.length)return'<div class="card mu">Abhi koi entry nahi.</div>';
+ return ds.map(function(d){return'<div class="card"><div class="day" style="margin-top:0">'+fd(d)+'</div><div class="tw"><table><tr><th>Date</th><th>Party Name</th><th>Staff Name</th><th></th></tr>'+days[d].map(function(e){return"<tr><td>"+fd(e.date)+"</td><td>"+esc(e.party)+"</td><td>"+esc(e.staff)+'</td><td><button class="btn" style="margin:0" data-v="'+e.id+'">View</button></td></tr>'}).join("")+"</table></div></div>"}).join("")}
+function vED(){return'<button class="btn g" id="bk">&larr; Wapas</button><div class="card" style="margin-top:8px"><div class="row"><div><label>Date</label><input type="date" id="edt" value="'+ed.date+'"></div><div><label>Party Name</label><input id="epn" value="'+esc(ed.party)+'"></div><div><label>Staff Name</label><input id="esn" value="'+esc(ed.staff)+'"></div></div></div><div class="card tw"><table><tr><th>Product</th><th>Out</th><th>In</th><th>Use on Site</th><th>Description</th></tr>'+
+ S.products.map(function(p,i){var v=ed.m[p]||{};return"<tr><td>"+esc(p)+"</td>"+[["out",v.out],["inn",v.inn],["use",v.use]].map(function(c){return'<td class="n"><input type="number" min="0" data-ep="'+i+'" data-f="'+c[0]+'" value="'+(c[1]||"")+'"></td>'}).join("")+'<td><input data-ep="'+i+'" data-f="desc" value="'+esc(v.desc||"")+'"></td></tr>'}).join("")+
+ '</table></div><button class="btn" id="esv">Save Changes</button><button class="btn d" id="edl">Delete Entry</button><div class="msg" id="ms">'+esc(msg)+"</div>"}
+function bindDW(){var m=document.getElementById("main");
+ m.onclick=function(e){var t=e.target,v=t.getAttribute("data-v");
+  if(v){var en=S.entries.filter(function(x){return String(x.id)===v})[0];if(en){editId=en.id;ed={date:en.date,party:en.party,staff:en.staff,m:{}};en.items.forEach(function(i){ed.m[i.name]={out:i.out,inn:i.inn,use:i.use,desc:i.desc||""}});msg="";render()}return}
+  if(t.id=="bk"){editId=null;msg="";render()}
+  else if(t.id=="esv"){if(!ed.party.trim()||!ed.staff.trim()){msg="Party aur Staff naam zaroori hai.";render();return}
+   var items=[];S.products.forEach(function(p){var x=ed.m[p];if(x&&(x.out||x.inn||x.use))items.push({name:p,out:x.out||0,inn:x.inn||0,use:x.use||0,desc:x.desc||""})});
+   if(!items.length){msg="Kam se kam ek product ki quantity rakho.";render();return}
+   S.entries.forEach(function(x){if(x.id===editId){x.date=ed.date;x.party=ed.party.trim();x.staff=ed.staff.trim();x.items=items}});save();msg="Changes save ho gaye.";render()}
+  else if(t.id=="edl"){if(confirm("Ye entry delete karein?")){S.entries=S.entries.filter(function(x){return x.id!==editId});save();editId=null;render()}}};
+ m.oninput=function(e){var t=e.target;if(t.id=="edt")ed.date=t.value;else if(t.id=="epn")ed.party=t.value;else if(t.id=="esn")ed.staff=t.value;
+  else if(t.dataset&&t.dataset.ep!==undefined){var p=S.products[+t.dataset.ep],v=ed.m[p]||(ed.m[p]={});v[t.dataset.f]=t.dataset.f=="desc"?t.value:(+t.value||0)}}}
+document.addEventListener("keydown",function(e){var t=e.target;if(!t||t.tagName!="INPUT"||!t.dataset||!t.dataset.f)return;var k=e.key;if(k!="Enter"&&!(k=="Backspace"&&t.value===""))return;
+ var all=Array.prototype.slice.call(t.closest("table").querySelectorAll('input[data-f="'+t.dataset.f+'"]')),i=all.indexOf(t),n=all[k=="Enter"?i+1:i-1];e.preventDefault();if(n){n.focus();if(n.select)n.select()}});
+/* ---- Filter ---- */
+function fe(){var f=FL[tab]||{};return S.entries.filter(function(e){return(!f.from||e.date>=f.from)&&(!f.to||e.date<=f.to)&&(!f.party||e.party.toLowerCase().indexOf(f.party.toLowerCase())>=0)&&(!f.staff||e.staff.toLowerCase().indexOf(f.staff.toLowerCase())>=0)})}
+function snav(){return'<div>'+[[2,"Date Wise"],[3,"Party Name"],[4,"Staff Name"]].map(function(x){return'<button class="btn'+(tab==x[0]?"":" g")+'" style="margin:0 6px 10px 0" data-st="'+x[0]+'">'+x[1]+"</button>"}).join("")+"</div>"}
+function fbar(){var f=FL[tab]||{},fs=[["from","Date se","date"],["to","Date tak","date"]];if(tab!=4)fs.push(["party","Party Name","text"]);if(tab!=3)fs.push(["staff","Staff Name","text"]);
+ return'<div class="card"><b>Filter</b><div class="row" style="margin-top:6px">'+fs.map(function(x){return"<div><label>"+x[1]+'</label><input type="'+x[2]+'" data-fl="'+x[0]+'" value="'+esc(f[x[0]]||"")+'"></div>'}).join("")+'</div><button class="btn g" id="fclr">Filter hatao</button></div>'}
+document.addEventListener("click",function(e){var t=e.target,st=t.getAttribute&&t.getAttribute("data-st");if(st){tab=+st;msg="";editId=null;render();return}if(t.id=="fclr"){FL[tab]={};render()}});
+document.addEventListener("input",function(e){var t=e.target,k=t.dataset&&t.dataset.fl;if(!k)return;(FL[tab]=FL[tab]||{})[k]=t.value;var l=document.getElementById("lst");if(l)l.innerHTML=[vDW,function(){return grp("party","Party")},function(){return grp("staff","Staff")}][tab-2]()});
+/* ---- Pending List ---- */
+function pst(p){return S.status[p]==="ok"?"ok":"pending"}
+function pcount(){var c={};S.entries.forEach(function(e){c[e.party]=(c[e.party]||0)+1});return c}
+function vPD(){var c=pcount(),names=Object.keys(c).sort();
+ if(!names.length)return'<div class="card mu">Abhi koi party nahi. Pehle entry karo.</div>';
+ function sec(title,st){var a=names.filter(function(n){return pst(n)==st});return'<div class="card"><b>'+title+" ("+a.length+")</b>"+(a.length?'<table style="min-width:0">'+a.map(function(n){var i=names.indexOf(n);return"<tr><td>"+esc(n)+' <span class="mu">('+c[n]+' entry)</span></td><td style="text-align:right;white-space:nowrap"><button class="btn'+(st=="pending"?"":" g")+'" style="margin:0 4px 0 0" data-i="'+i+'" data-s="pending">Pending</button><button class="btn'+(st=="ok"?"":" g")+'" style="margin:0" data-i="'+i+'" data-s="ok">OK</button></td></tr>'}).join("")+"</table>":'<p class="mu">Khali.</p>')+"</div>"}
+ return sec("Pending List","pending")+sec("OK List (kaam ho gaya)","ok")}
+function bindPD(){document.getElementById("main").onclick=function(e){var i=e.target.getAttribute("data-i"),s=e.target.getAttribute("data-s");if(i===null||!s)return;var names=Object.keys(pcount()).sort();S.status[names[+i]]=s;save();render()}}
+render();
+</script>
+</body>
+</html>
